@@ -1,0 +1,89 @@
+@model LVCloneExam.ViewModels.Admin.AdminProductEditViewModel
+@using LVCloneExam.Models
+@{
+    bool isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Sửa sản phẩm" : "Tạo sản phẩm";
+    var categories = ViewBag.Categories as List<Category> ?? new();
+}
+
+<h1 class="admin-title">@ViewData["Title"]</h1>
+
+<form method="post" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+
+    <div class="admin-form-row">
+        <label>Tên</label>
+        <input asp-for="Name" />
+        <span class="admin-val" asp-validation-for="Name"></span>
+    </div>
+
+    <div class="admin-form-grid">
+        <div class="admin-form-row">
+            <label>Danh mục</label>
+            <select asp-for="CategoryId">
+                <option value="">-- Chọn --</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(Model.CategoryId == c.Id ? "selected" : null)">@c.Name</option>
+                }
+            </select>
+            <span class="admin-val" asp-validation-for="CategoryId"></span>
+        </div>
+        <div class="admin-form-row">
+            <label>Giá (VND)</label>
+            <input asp-for="Price" type="number" step="1000" />
+            <span class="admin-val" asp-validation-for="Price"></span>
+        </div>
+    </div>
+
+    <div class="admin-form-row">
+        <label>Mô tả ngắn</label>
+        <input asp-for="ShortDescription" />
+    </div>
+
+    <div class="admin-form-row">
+        <label>Mô tả chi tiết (HTML)</label>
+        <textarea asp-for="DescriptionHtml" rows="8"></textarea>
+        <div class="admin-note">Có thể dán HTML (thẻ &lt;p&gt;, &lt;ul&gt;...)</div>
+    </div>
+
+    <div class="admin-form-grid">
+        <div class="admin-form-row">
+            <label>PrimaryImage (file trong /assets/lv, ví dụ: louis-vuitton-neverfull-mm--...avif)</label>
+            <input asp-for="PrimaryImage" />
+        </div>
+        <div class="admin-form-row">
+            <label>Upload ảnh mới (tùy chọn)</label>
+            <input asp-for="UploadImage" type="file" />
+            <div class="admin-note">Ảnh sẽ lưu ở /wwwroot/uploads</div>
+        </div>
+    </div>
+
+    <div class="admin-form-grid">
+        <div class="admin-form-row">
+            <label>CollectionTag (Gifting / Monogram130 / Donuts ...)</label>
+            <input asp-for="CollectionTag" />
+        </div>
+        <div class="admin-form-row">
+            <label>Stock</label>
+            <input asp-for="Stock" type="number" />
+        </div>
+    </div>
+
+    <label class="admin-check">
+        <input asp-for="IsFeatured" /> <span>Featured</span>
+    </label>
+
+    <label class="admin-check">
+        <input asp-for="IsActive" /> <span>Hiển thị</span>
+    </label>
+
+    <div class="admin-actions">
+        <button class="admin-btn" type="submit">Lưu</button>
+        <a class="admin-btn ghost" asp-action="Index">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

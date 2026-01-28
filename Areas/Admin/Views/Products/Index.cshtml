@@ -1,0 +1,53 @@
+@model List<LVCloneExam.Models.Product>
+@using System.Globalization
+@{
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+}
+
+<h1 class="admin-title">Sản phẩm</h1>
+
+<div class="admin-actions">
+    <a class="admin-btn" asp-action="Create">+ Tạo sản phẩm</a>
+</div>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Ảnh</th>
+            <th>Tên</th>
+            <th>Danh mục</th>
+            <th>Giá</th>
+            <th>Stock</th>
+            <th>Tag</th>
+            <th>Hiển thị</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var p in Model)
+    {
+        <tr>
+            <td>@p.Id</td>
+            <td>
+                <img src="@LVCloneExam.Services.ImagePath.Resolve(p.PrimaryImage)" style="height:50px" />
+            </td>
+            <td>@p.Name</td>
+            <td>@p.Category?.Name</td>
+            <td>@Price(p.Price)</td>
+            <td>@p.Stock</td>
+            <td>@p.CollectionTag</td>
+            <td>@(p.IsActive ? "Yes" : "No")</td>
+            <td class="admin-td-actions">
+                <a class="admin-link" asp-action="Edit" asp-route-id="@p.Id">Sửa</a>
+                <form asp-action="Delete" method="post" class="admin-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.Id" />
+                    <button class="admin-link danger" type="submit" onclick="return confirm('Ẩn sản phẩm này?');">Ẩn</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

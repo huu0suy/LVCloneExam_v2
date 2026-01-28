@@ -1,0 +1,150 @@
+@model LVCloneExam.ViewModels.SearchViewModel
+@using System.Globalization
+@inject LVCloneExam.Services.IWishlistService Wishlist
+@{
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Q) ? "Tìm kiếm" : $"Tìm kiếm: {Model.Q}";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+
+    var totalPages = (int)Math.Ceiling(Model.Total / (double)Math.Max(1, Model.PageSize));
+    totalPages = Math.Max(1, totalPages);
+
+    string PageUrl(int p) => Url.Action("Search", "Catalog", new
+    {
+        q = Model.Q,
+        categoryId = Model.CategoryId,
+        minPrice = Model.MinPrice,
+        maxPrice = Model.MaxPrice,
+        sort = Model.Sort,
+        page = p
+    }) ?? $"/search?q={Uri.EscapeDataString(Model.Q ?? "")}&page={p}";
+}
+
+<div class="lv-container">
+    <div class="lv-breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span>›</span>
+        <span>Tìm kiếm</span>
+    </div>
+
+    <div class="lv-page-head">
+        <h1 class="lv-page-title">Tìm kiếm</h1>
+        <div class="lv-page-sub">@Model.Total kết quả</div>
+    </div>
+
+    <form method="get" action="/search" class="lv-filters">
+        <div>
+            <label class="lv-note">Từ khóa</label>
+            <input name="q" value="@Model.Q" placeholder="Tìm túi, ví, sneaker, nước hoa..." />
+        </div>
+
+        <div>
+            <label class="lv-note">Danh mục</label>
+            <select name="categoryId">
+                <option value="">Tất cả danh mục</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(Model.CategoryId == c.Id ? "selected" : null)">@c.Group · @c.Name</option>
+                }
+            </select>
+        </div>
+
+        <div>
+            <label class="lv-note">Giá từ</label>
+            <input type="number" name="minPrice" value="@(Model.MinPrice?.ToString() ?? "")" placeholder="0" min="0" step="500000" />
+        </div>
+
+        <div>
+            <label class="lv-note">Giá đến</label>
+            <input type="number" name="maxPrice" value="@(Model.MaxPrice?.ToString() ?? "")" placeholder="150000000" min="0" step="500000" />
+        </div>
+
+        <div>
+            <label class="lv-note">Sắp xếp</label>
+            <select name="sort">
+                <option value="relevance" selected="@(Model.Sort == "relevance" ? "selected" : null)">Liên quan nhất</option>
+                <option value="newest" selected="@(Model.Sort == "newest" ? "selected" : null)">Mới nhất</option>
+                <option value="price_asc" selected="@(Model.Sort == "price_asc" ? "selected" : null)">Giá tăng dần</option>
+                <option value="price_desc" selected="@(Model.Sort == "price_desc" ? "selected" : null)">Giá giảm dần</option>
+                <option value="name" selected="@(Model.Sort == "name" ? "selected" : null)">Tên A → Z</option>
+            </select>
+        </div>
+
+        <div class="lv-filter-actions" style="grid-column: 1 / -1;">
+            <button class="lv-btn" type="submit">Lọc / Tìm</button>
+            <a class="lv-btn lv-btn--ghost" href="/search">Xóa lọc</a>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Q))
+    {
+        <p class="lv-note">Từ khóa: <strong>@Model.Q</strong></p>
+    }
+
+    @if (Model.Total == 0)
+    {
+        <div class="lv-empty">
+            <h3>Không tìm thấy sản phẩm phù hợp</h3>
+            <p class="muted">Thử từ khóa ngắn hơn hoặc đổi danh mục / khoảng giá.</p>
+            <a class="lv-btn" href="/search">Quay lại</a>
+        </div>
+    }
+    else
+    {
+        <div class="lv-product-grid">
+            @foreach (var p in Model.Items)
+            {
+                <div class="lv-product-card">
+                    <form class="lv-like" asp-controller="Wishlist" asp-action="Toggle" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@p.Id" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path + Context.Request.QueryString" />
+                        <button class="lv-like__btn" type="submit" title="Thích">
+                            @(Wishlist.IsLiked(p.Id) ? "♥" : "♡")
+                        </button>
+                    </form>
+
+                    <a class="lv-product-card__img" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">
+                        <img src="@LVCloneExam.Services.ImagePath.Resolve(p.PrimaryImage)" alt="@p.Name" loading="lazy" />
+                    </a>
+
+                    <div class="lv-product-card__meta">
+                        <a class="lv-product-card__name" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">@p.Name</a>
+                        <div class="lv-product-card__price">@Price(p.Price)</div>
+
+                        <form class="lv-add" asp-controller="Cart" asp-action="Add" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@p.Id" />
+                            <input type="hidden" name="qty" value="1" />
+                            <input type="hidden" name="returnUrl" value="@Context.Request.Path + Context.Request.QueryString" />
+                            <button class="lv-btn lv-btn--sm" type="submit">Thêm vào giỏ</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="lv-pager">
+                @if (Model.Page > 1)
+                {
+                    <a class="lv-page-link" href="@PageUrl(Model.Page - 1)">‹</a>
+                }
+
+                @for (int i = Math.Max(1, Model.Page - 3); i <= Math.Min(totalPages, Model.Page + 3); i++)
+                {
+                    var active = i == Model.Page ? "is-active" : "";
+                    <a class="lv-page-link @active" href="@PageUrl(i)">@i</a>
+                }
+
+                @if (Model.Page < totalPages)
+                {
+                    <a class="lv-page-link" href="@PageUrl(Model.Page + 1)">›</a>
+                }
+            </div>
+
+            <p class="lv-note lv-center">Trang @Model.Page / @totalPages</p>
+        }
+    }
+</div>

@@ -1,0 +1,265 @@
+@using LVCloneExam.Services
+@using LVCloneExam.Data
+@using Microsoft.EntityFrameworkCore
+@inject ICartService Cart
+@inject IWishlistService Wishlist
+@inject ApplicationDbContext Db
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LV Clone Exam</title>
+    <link rel="stylesheet" href="~/css/lv.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(ViewData["BodyClass"] as string ?? "")">
+    @{
+        // Drawer menu categories (lightweight; categories list is small)
+        var navCats = await Db.Categories
+            .AsNoTracking()
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.Group)
+            .ThenBy(c => c.SortOrder)
+            .ThenBy(c => c.Name)
+            .ToListAsync();
+
+        var groupedCats = navCats
+            .GroupBy(c => string.IsNullOrWhiteSpace(c.Group) ? "Other" : c.Group)
+            .OrderBy(g => g.Key == "Women" ? 0 : g.Key == "Men" ? 1 : 2)
+            .ToList();
+
+        string GroupTitle(string key) => key switch
+        {
+            "Women" => "Dành cho Nữ",
+            "Men" => "Dành cho Nam",
+            "Other" => "Khác",
+            _ => key
+        };
+    }
+
+    <header class="lv-header">
+        <div class="lv-header__left">
+            <!-- Segmented action (LV-ish minimal, cleaner on mobile) -->
+            <div class="lv-seg" aria-label="Điều hướng nhanh">
+                <button class="lv-seg__item lv-js-nav-open" type="button" aria-controls="lvNav" aria-expanded="false" title="Menu">
+                    <span class="lv-burger" aria-hidden="true"></span>
+                    <span class="lv-seg__label">Menu</span>
+                </button>
+
+                <!-- Search (JS opens modal; no-JS falls back to /search) -->
+                <a class="lv-seg__item lv-js-search-open" href="/search" title="Tìm kiếm">
+                    <span class="lv-ico" aria-hidden="true">⌕</span>
+                    <span class="lv-seg__label">Tìm kiếm</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="lv-header__center">
+            <a class="lv-logo" asp-controller="Home" asp-action="Index">LOUIS VUITTON</a>
+        </div>
+
+        <div class="lv-header__right">
+            <a class="lv-header__link" href="javascript:void(0)">Liên hệ với chúng tôi</a>
+
+            <a class="lv-header__icon" asp-controller="Wishlist" asp-action="Index" title="Yêu thích">
+                ♡
+                @if (Wishlist.GetCount() > 0)
+                {
+                    <span class="lv-badge">@Wishlist.GetCount()</span>
+                }
+            </a>
+
+            <a class="lv-header__icon" asp-controller="Cart" asp-action="Index" title="Giỏ hàng">
+                👜
+                @if (Cart.GetCount() > 0)
+                {
+                    <span class="lv-badge">@Cart.GetCount()</span>
+                }
+            </a>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="lv-account">
+                    <span class="lv-account__name">👤 @User.Identity!.Name</span>
+                    <a class="lv-link-btn" asp-controller="AccountOrders" asp-action="Index">Đơn hàng</a>
+                    <form class="lv-inline" asp-controller="Account" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button class="lv-link-btn" type="submit">Đăng xuất</button>
+                    </form>
+
+                    @if (User.IsInRole(Roles.Admin))
+                    {
+                        <a class="lv-link-btn" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <a class="lv-header__icon" asp-controller="Account" asp-action="Login" title="Tài khoản">👤</a>
+            }
+        </div>
+    </header>
+
+    <!-- Drawer menu (mobile + desktop quick nav) -->
+    <div class="lv-drawer" id="lvNav" aria-hidden="true">
+        <div class="lv-drawer__backdrop" data-lv-nav-close></div>
+        <div class="lv-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
+            <div class="lv-drawer__top">
+                <div class="lv-drawer__brand">LOUIS VUITTON</div>
+                <button class="lv-drawer__close" type="button" title="Đóng" data-lv-nav-close>✕</button>
+            </div>
+
+            <div class="lv-drawer__body">
+                <div class="lv-drawer__section">
+                    <div class="lv-drawer__section-title">Tiện ích</div>
+
+                    <a class="lv-drawer__link lv-js-search-open" href="/search">
+                        <span>Tìm kiếm</span>
+                        <span class="lv-drawer__chev">›</span>
+                    </a>
+
+                    <a class="lv-drawer__link" asp-controller="Wishlist" asp-action="Index">
+                        <span>Yêu thích</span>
+                        <span class="lv-drawer__end">
+                            @if (Wishlist.GetCount() > 0)
+                            {
+                                <span class="lv-drawer__pill">@Wishlist.GetCount()</span>
+                            }
+                            else
+                            {
+                                <span class="lv-drawer__chev">›</span>
+                            }
+                        </span>
+                    </a>
+
+                    <a class="lv-drawer__link" asp-controller="Cart" asp-action="Index">
+                        <span>Giỏ hàng</span>
+                        <span class="lv-drawer__end">
+                            @if (Cart.GetCount() > 0)
+                            {
+                                <span class="lv-drawer__pill">@Cart.GetCount()</span>
+                            }
+                            else
+                            {
+                                <span class="lv-drawer__chev">›</span>
+                            }
+                        </span>
+                    </a>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="lv-drawer__meta">Đăng nhập: <strong>@User.Identity!.Name</strong></div>
+                        <a class="lv-drawer__link" asp-controller="AccountOrders" asp-action="Index">
+                            <span>Đơn hàng của tôi</span>
+                            <span class="lv-drawer__chev">›</span>
+                        </a>
+                        <form class="lv-drawer__logout" asp-controller="Account" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button class="lv-drawer__btn" type="submit">Đăng xuất</button>
+                        </form>
+
+                        @if (User.IsInRole(Roles.Admin))
+                        {
+                            <a class="lv-drawer__link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                                <span>Admin</span>
+                                <span class="lv-drawer__chev">›</span>
+                            </a>
+                        }
+                    }
+                    else
+                    {
+                        <a class="lv-drawer__link" asp-controller="Account" asp-action="Login">
+                            <span>Đăng nhập</span>
+                            <span class="lv-drawer__chev">›</span>
+                        </a>
+                        <a class="lv-drawer__link" asp-controller="Account" asp-action="Register">
+                            <span>Đăng ký</span>
+                            <span class="lv-drawer__chev">›</span>
+                        </a>
+                    }
+                </div>
+
+                @foreach (var g in groupedCats)
+                {
+                    <div class="lv-drawer__section">
+                        <div class="lv-drawer__section-title">@GroupTitle(g.Key)</div>
+
+                        @foreach (var c in g)
+                        {
+                            <a class="lv-drawer__link" asp-controller="Catalog" asp-action="Category" asp-route-slug="@c.Slug">
+                                <span>@c.Name</span>
+                                <span class="lv-drawer__chev">›</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Search modal -->
+    <div class="lv-search" id="lvSearch" aria-hidden="true">
+        <div class="lv-search__backdrop" data-lv-search-close></div>
+        <div class="lv-search__panel" role="dialog" aria-modal="true" aria-label="Tìm kiếm">
+            <form class="lv-search__form" action="/search" method="get" autocomplete="off">
+                <input id="lvSearchInput" name="q" placeholder="Tìm kiếm sản phẩm, danh mục, mã sản phẩm..." />
+                <button class="lv-btn" type="submit">Tìm</button>
+                <button class="lv-search__close" type="button" title="Đóng" data-lv-search-close>✕</button>
+            </form>
+
+            <div class="lv-search__meta">
+                <span>Gợi ý: </span>
+                <a href="/search?q=neverfull">Neverfull</a>,
+                <a href="/search?q=speedy">Speedy</a>,
+                <a href="/search?q=nuoc%20hoa">Nước hoa</a>,
+                <a href="/search?q=sneakerina">Sneakerina</a>,
+                <a href="/search?q=vi">Ví</a>
+            </div>
+
+            <div class="lv-search__suggest" id="lvSearchSuggest"></div>
+        </div>
+    </div>
+
+    @if (TempData["Toast"] != null)
+    {
+        var toastType = (TempData["ToastType"] as string) ?? "info";
+        <div class="lv-toast lv-toast--@toastType" role="status" aria-live="polite">
+            <div class="lv-toast__text">@TempData["Toast"]</div>
+            <button class="lv-toast__close" type="button" title="Đóng" aria-label="Đóng">✕</button>
+        </div>
+    }
+
+    <main class="lv-main">
+        @RenderBody()
+    </main>
+
+    <footer class="lv-footer">
+        <div class="lv-footer__grid">
+            <div>
+                <div class="lv-footer__title">Hỗ trợ</div>
+                <a href="#" class="lv-footer__link">Liên hệ</a>
+                <a href="#" class="lv-footer__link">Giao hàng</a>
+                <a href="#" class="lv-footer__link">Đổi trả</a>
+            </div>
+            <div>
+                <div class="lv-footer__title">Tài khoản</div>
+                <a asp-controller="Account" asp-action="Login" class="lv-footer__link">Đăng nhập</a>
+                <a asp-controller="Account" asp-action="Register" class="lv-footer__link">Đăng ký</a>
+                <a asp-controller="Wishlist" asp-action="Index" class="lv-footer__link">Yêu thích</a>
+            </div>
+            <div>
+                <div class="lv-footer__title">Dịch vụ</div>
+                <a href="#" class="lv-footer__link">Cá nhân hóa</a>
+                <a href="#" class="lv-footer__link">Quà tặng</a>
+            </div>
+        </div>
+        <div class="lv-footer__bottom">
+            © @DateTime.Now.Year - LV Clone (Bài thi cuối kỳ) – Demo học tập
+        </div>
+    </footer>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

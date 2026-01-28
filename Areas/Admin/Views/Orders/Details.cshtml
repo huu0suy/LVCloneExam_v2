@@ -1,0 +1,134 @@
+@model LVCloneExam.Models.Order
+@using System.Globalization
+@using LVCloneExam.Models
+@{
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+    var txs = ViewBag.Transactions as List<LVCloneExam.Models.PaymentTransaction> ?? new();
+    var history = ViewBag.History as List<LVCloneExam.Models.OrderStatusHistory> ?? new();
+    var timeline = new LVCloneExam.ViewModels.OrderTimelineViewModel
+    {
+        CurrentStatus = Model.Status,
+        Events = history
+    };
+}
+
+<h1 class="admin-title">Chi tiết đơn hàng</h1>
+
+<div class="admin-split">
+    <div class="admin-box">
+        <div><strong>Mã đơn:</strong> @Model.OrderNumber</div>
+        <div><strong>Ngày:</strong> @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+        <div><strong>Khách:</strong> @Model.CustomerName</div>
+        <div><strong>Email:</strong> @Model.Email</div>
+        <div><strong>Phone:</strong> @Model.Phone</div>
+        <div><strong>Địa chỉ:</strong> @Model.Address
+            @if(!string.IsNullOrWhiteSpace(Model.District)){ <span>- @Model.District</span> }
+            @if(!string.IsNullOrWhiteSpace(Model.City)){ <span>- @Model.City</span> }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Note))
+        {
+            <div><strong>Ghi chú:</strong> @Model.Note</div>
+        }
+    </div>
+
+    <div class="admin-box">
+        <div class="admin-form-row">
+            <div><strong>Tạm tính:</strong> @Price(Model.Subtotal)</div>
+            @if (!string.IsNullOrWhiteSpace(Model.CouponCode))
+            {
+                <div><strong>Coupon:</strong> @Model.CouponCode</div>
+            }
+            @if (Model.DiscountAmount > 0)
+            {
+                <div><strong>Giảm giá:</strong> -@Price(Model.DiscountAmount)</div>
+            }
+            <div><strong>Vận chuyển:</strong> @Price(Model.ShippingFee)</div>
+            <div><strong>Tổng tiền:</strong> @Price(Model.Total)</div>
+        </div>
+
+        <form asp-action="UpdateStatus" method="post" class="admin-form-row">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <label>Trạng thái đơn</label>
+            <select name="status">
+                @foreach (var s in new[]{ OrderStatuses.Pending, OrderStatuses.Processing, OrderStatuses.Shipped, OrderStatuses.Completed, OrderStatuses.Cancelled })
+                {
+                    <option value="@s" selected="@(Model.Status == s ? "selected" : null)">@s</option>
+                }
+            </select>
+            <button class="admin-btn sm" type="submit">Cập nhật</button>
+        </form>
+
+        <form asp-action="UpdatePayment" method="post" class="admin-form-row">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <label>Trạng thái thanh toán</label>
+            <select name="paymentStatus">
+                @foreach (var s in new[]{ PaymentStatuses.Unpaid, PaymentStatuses.Paid, PaymentStatuses.Pending, PaymentStatuses.Failed })
+                {
+                    <option value="@s" selected="@(Model.PaymentStatus == s ? "selected" : null)">@s</option>
+                }
+            </select>
+            <button class="admin-btn sm" type="submit">Cập nhật</button>
+        </form>
+
+        <div class="admin-note">PaymentMethod: <strong>@Model.PaymentMethod</strong></div>
+    </div>
+</div>
+
+<div class="admin-box" style="margin-top:14px">
+    <partial name="~/Views/Shared/_OrderTimeline.cshtml" model="timeline" />
+</div>
+
+<h2 class="admin-subtitle">Sản phẩm</h2>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>Sản phẩm</th>
+            <th>Giá</th>
+            <th>SL</th>
+            <th>Thành tiền</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var it in Model.Items)
+    {
+        <tr>
+            <td>@it.ProductName</td>
+            <td>@Price(it.UnitPrice)</td>
+            <td>@it.Quantity</td>
+            <td>@Price(it.UnitPrice * it.Quantity)</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@if (txs.Any())
+{
+    <h2 class="admin-subtitle">Giao dịch</h2>
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Thời gian</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th>Amount</th>
+                <th>Reference</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var t in txs)
+        {
+            <tr>
+                <td>@t.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@t.Method</td>
+                <td>@t.Status</td>
+                <td>@Price(t.Amount)</td>
+                <td>@t.Reference</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

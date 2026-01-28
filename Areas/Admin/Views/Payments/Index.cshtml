@@ -1,0 +1,40 @@
+@model List<LVCloneExam.Models.PaymentTransaction>
+@using System.Globalization
+@{
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+}
+
+<h1 class="admin-title">Thanh toán</h1>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Thời gian</th>
+            <th>Order</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Amount</th>
+            <th>Reference</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var t in Model)
+    {
+        <tr>
+            <td>@t.Id</td>
+            <td>@t.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+            <td>
+                <a class="admin-link" asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@t.OrderId">
+                    @t.Order?.OrderNumber
+                </a>
+            </td>
+            <td>@t.Method</td>
+            <td>@t.Status</td>
+            <td>@Price(t.Amount)</td>
+            <td>@t.Reference</td>
+        </tr>
+    }
+    </tbody>
+</table>

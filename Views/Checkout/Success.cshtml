@@ -1,0 +1,72 @@
+@model LVCloneExam.Models.Order
+@using System.Globalization
+@{
+    ViewData["Title"] = "Đặt hàng thành công";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+    var tx = ViewBag.Transaction as LVCloneExam.Models.PaymentTransaction;
+    var history = ViewBag.History as List<LVCloneExam.Models.OrderStatusHistory> ?? new();
+    var timeline = new LVCloneExam.ViewModels.OrderTimelineViewModel
+    {
+        CurrentStatus = Model.Status,
+        Events = history
+    };
+}
+
+<div class="lv-container">
+    <div class="lv-success">
+        <h1>Đặt hàng thành công</h1>
+        <p>Cảm ơn bạn. Đơn hàng của bạn đã được tạo.</p>
+
+        <div class="lv-success__box">
+            <div><strong>Mã đơn:</strong> @Model.OrderNumber</div>
+            <div><strong>Trạng thái:</strong> @Model.Status</div>
+            <div><strong>Thanh toán:</strong> @Model.PaymentStatus (@Model.PaymentMethod)</div>
+            @if (tx != null)
+            {
+                <div><strong>Mã giao dịch:</strong> @tx.Reference</div>
+            }
+            <div><strong>Tạm tính:</strong> @Price(Model.Subtotal)</div>
+            @if (!string.IsNullOrWhiteSpace(Model.CouponCode))
+            {
+                <div><strong>Coupon:</strong> @Model.CouponCode</div>
+            }
+            @if (Model.DiscountAmount > 0)
+            {
+                <div><strong>Giảm giá:</strong> -@Price(Model.DiscountAmount)</div>
+            }
+            <div><strong>Vận chuyển:</strong> @Price(Model.ShippingFee)</div>
+            <div><strong>Tổng cộng:</strong> @Price(Model.Total)</div>
+        </div>
+
+        <div class="lv-mt-16">
+            <partial name="_OrderTimeline" model="timeline" />
+        </div>
+
+        <h3>Sản phẩm</h3>
+        <div class="lv-mini-items">
+            @foreach (var it in Model.Items)
+            {
+                <div class="lv-mini-item">
+                    <img src="@LVCloneExam.Services.ImagePath.Resolve(it.ImageFile)" alt="@it.ProductName" />
+                    <div class="lv-mini-item__meta">
+                        <div class="lv-mini-item__name">@it.ProductName</div>
+                        <div class="lv-mini-item__sub">@it.Quantity x @Price(it.UnitPrice)</div>
+                    </div>
+                    <div class="lv-mini-item__total">@Price(it.UnitPrice * it.Quantity)</div>
+                </div>
+            }
+        </div>
+
+        <div class="lv-center lv-mt-24">
+            <a class="lv-btn" asp-controller="Home" asp-action="Index">Về trang chủ</a>
+            <a class="lv-btn lv-btn--ghost" asp-controller="Catalog" asp-action="Category" asp-route-slug="tui-xach-nu">Tiếp tục mua sắm</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="lv-btn lv-btn--ghost" asp-controller="AccountOrders" asp-action="Index">Đơn hàng của tôi</a>
+            }
+        </div>
+
+        <p class="lv-note lv-mt-16">* Thanh toán online ở đây chỉ mô phỏng theo yêu cầu bài thi.</p>
+    </div>
+</div>

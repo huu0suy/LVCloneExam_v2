@@ -1,0 +1,56 @@
+@using LVCloneExam.Services
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin - LV Clone Exam</title>
+    <link rel="stylesheet" href="~/css/lv.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="admin-shell">
+        <aside class="admin-side">
+            <div class="admin-brand">
+                <div class="admin-brand__title">LV Clone</div>
+                <div class="admin-brand__sub">Admin Panel</div>
+            </div>
+
+            <nav class="admin-nav">
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tổng quan</a>
+                <a asp-area="Admin" asp-controller="Categories" asp-action="Index">Danh mục</a>
+                <a asp-area="Admin" asp-controller="Products" asp-action="Index">Sản phẩm</a>
+                <a asp-area="Admin" asp-controller="Orders" asp-action="Index">Đơn hàng</a>
+                <a asp-area="Admin" asp-controller="Payments" asp-action="Index">Thanh toán</a>
+                <a asp-area="Admin" asp-controller="Accounts" asp-action="Index">Tài khoản</a>
+                <a asp-area="" asp-controller="Home" asp-action="Index">Về website</a>
+            </nav>
+
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="admin-logout">
+                @Html.AntiForgeryToken()
+                <button type="submit">Đăng xuất</button>
+            </form>
+        </aside>
+
+        <main class="admin-main">
+            <header class="admin-top">
+                <div class="admin-top__left">
+                    <strong>Xin chào:</strong> @User.Identity?.Name
+                </div>
+                <div class="admin-top__right">
+                    @if (TempData["Toast"] != null)
+                    {
+                        <span class="admin-toast">@TempData["Toast"]</span>
+                    }
+                </div>
+            </header>
+
+            <div class="admin-content">
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,91 @@
+@model LVCloneExam.ViewModels.MyOrderDetailsViewModel
+@using System.Globalization
+@using LVCloneExam.Models
+
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+
+    var order = Model.Order;
+    var timeline = new LVCloneExam.ViewModels.OrderTimelineViewModel
+    {
+        CurrentStatus = order.Status,
+        Events = Model.History
+    };
+}
+
+<div class="lv-container">
+    <div class="lv-page-head">
+        <h1 class="lv-page-title">Chi tiết đơn hàng</h1>
+        <div class="lv-page-sub">@order.OrderNumber</div>
+    </div>
+
+    <div class="lv-order-detail">
+        <div class="lv-order-detail__left">
+            <div class="lv-box">
+                <div class="lv-box__row"><strong>Trạng thái:</strong> @order.Status</div>
+                <div class="lv-box__row"><strong>Ngày đặt:</strong> @order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                <div class="lv-box__row"><strong>Thanh toán:</strong> @order.PaymentStatus (@order.PaymentMethod)</div>
+                <div class="lv-box__row"><strong>Tạm tính:</strong> @Price(order.Subtotal)</div>
+                @if (!string.IsNullOrWhiteSpace(order.CouponCode))
+                {
+                    <div class="lv-box__row"><strong>Coupon:</strong> @order.CouponCode</div>
+                }
+                @if (order.DiscountAmount > 0)
+                {
+                    <div class="lv-box__row"><strong>Giảm giá:</strong> -@Price(order.DiscountAmount)</div>
+                }
+                <div class="lv-box__row"><strong>Vận chuyển:</strong> @Price(order.ShippingFee)</div>
+                <div class="lv-box__row"><strong>Tổng cộng:</strong> @Price(order.Total)</div>
+            </div>
+
+            <div class="lv-box lv-mt-16">
+                <div class="lv-box__title">Thông tin nhận hàng</div>
+                <div class="lv-box__row"><strong>Người nhận:</strong> @order.CustomerName</div>
+                <div class="lv-box__row"><strong>Email:</strong> @order.Email</div>
+                <div class="lv-box__row"><strong>Điện thoại:</strong> @order.Phone</div>
+                <div class="lv-box__row"><strong>Địa chỉ:</strong> @order.Address
+                    @if(!string.IsNullOrWhiteSpace(order.District)){ <span> - @order.District</span> }
+                    @if(!string.IsNullOrWhiteSpace(order.City)){ <span> - @order.City</span> }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(order.Note))
+                {
+                    <div class="lv-box__row"><strong>Ghi chú:</strong> @order.Note</div>
+                }
+            </div>
+
+            <div class="lv-box lv-mt-16">
+                <div class="lv-box__title">Sản phẩm</div>
+                <div class="lv-mini-items">
+                    @foreach (var it in order.Items)
+                    {
+                        <div class="lv-mini-item">
+                            <img src="@LVCloneExam.Services.ImagePath.Resolve(it.ImageFile)" alt="@it.ProductName" />
+                            <div class="lv-mini-item__meta">
+                                <div class="lv-mini-item__name">@it.ProductName</div>
+                                <div class="lv-mini-item__sub">@it.Quantity x @Price(it.UnitPrice)</div>
+                            </div>
+                            <div class="lv-mini-item__total">@Price(it.UnitPrice * it.Quantity)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="lv-center lv-mt-20" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                <a class="lv-btn lv-btn--ghost" asp-controller="AccountOrders" asp-action="Index">← Quay lại danh sách</a>
+                @if (order.Status == OrderStatuses.Pending || order.Status == OrderStatuses.Processing)
+                {
+                    <form asp-controller="AccountOrders" asp-action="Cancel" asp-route-id="@order.Id" method="post" data-lv-loading>
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="lv-btn" data-loading-text="Đang hủy..." onclick="return confirm('Bạn chắc chắn muốn hủy đơn này?');">Hủy đơn (hoàn stock)</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="lv-order-detail__right">
+            <partial name="_OrderTimeline" model="timeline" />
+        </div>
+    </div>
+</div>

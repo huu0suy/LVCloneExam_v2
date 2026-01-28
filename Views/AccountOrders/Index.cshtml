@@ -1,0 +1,76 @@
+@model List<LVCloneExam.Models.Order>
+@using System.Globalization
+@using LVCloneExam.Models
+
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+
+    string StatusLabel(string s) => s switch
+    {
+        OrderStatuses.Pending => "Đã tạo",
+        OrderStatuses.Processing => "Đang xử lý",
+        OrderStatuses.Shipped => "Đang giao",
+        OrderStatuses.Completed => "Hoàn tất",
+        OrderStatuses.Cancelled => "Đã hủy",
+        _ => s
+    };
+
+    string StatusClass(string s) => s switch
+    {
+        OrderStatuses.Pending => "neutral",
+        OrderStatuses.Processing => "info",
+        OrderStatuses.Shipped => "warn",
+        OrderStatuses.Completed => "success",
+        OrderStatuses.Cancelled => "error",
+        _ => "neutral"
+    };
+}
+
+<div class="lv-container">
+    <div class="lv-page-head">
+        <h1 class="lv-page-title">Đơn hàng của tôi</h1>
+        <div class="lv-page-sub">@Model.Count đơn hàng</div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="lv-empty">
+            <h3>Bạn chưa có đơn hàng nào</h3>
+            <p class="muted">Hãy chọn sản phẩm yêu thích và tiến hành thanh toán.</p>
+            <a class="lv-btn" asp-controller="Home" asp-action="Index">Khám phá sản phẩm</a>
+        </div>
+    }
+    else
+    {
+        <div class="lv-orders">
+            @foreach (var o in Model)
+            {
+                <a class="lv-order-card" asp-controller="AccountOrders" asp-action="Details" asp-route-id="@o.Id">
+                    <div class="lv-order-card__top">
+                        <div>
+                            <div class="lv-order-card__no">@o.OrderNumber</div>
+                            <div class="lv-order-card__date">@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                        </div>
+                        <span class="lv-tag lv-tag--@StatusClass(o.Status)">@StatusLabel(o.Status)</span>
+                    </div>
+
+                    <div class="lv-order-card__mid">
+                        <div class="lv-order-card__meta">
+                            <span>@(o.Items?.Sum(i => i.Quantity) ?? 0) sản phẩm</span>
+                            <span class="lv-dot">•</span>
+                            <span>@o.PaymentStatus (@o.PaymentMethod)</span>
+                        </div>
+                        <div class="lv-order-card__total">@Price(o.Total)</div>
+                    </div>
+
+                    <div class="lv-order-card__bottom">
+                        <span>Xem chi tiết</span>
+                        <span class="lv-chevron">›</span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</div>

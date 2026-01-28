@@ -1,0 +1,164 @@
+@model LVCloneExam.ViewModels.CheckoutViewModel
+@using System.Globalization
+@inject LVCloneExam.Services.ICartService Cart
+
+@{
+    ViewData["Title"] = "Thanh toán";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+    var items = Cart.GetItems();
+    var subtotal = (decimal)(ViewBag.Subtotal ?? Cart.GetSubtotal());
+    var discount = (decimal)(ViewBag.Discount ?? 0m);
+    var shipping = (decimal)(ViewBag.Shipping ?? 0m);
+    var total = (decimal)(ViewBag.Total ?? (subtotal - discount + shipping));
+}
+
+<div class="lv-container">
+    <div class="lv-page-head">
+        <h1 class="lv-page-title">Thanh toán</h1>
+        <div class="lv-page-sub">Hoàn tất đơn hàng của bạn</div>
+    </div>
+
+    <div class="lv-checkout">
+        <div class="lv-checkout__form">
+            <form asp-controller="Checkout" asp-action="PlaceOrder" method="post" data-lv-loading>
+                @Html.AntiForgeryToken()
+
+                <h3>Thông tin người nhận</h3>
+
+                <div class="lv-form-row">
+                    <label>Họ và tên</label>
+                    <input asp-for="CustomerName" />
+                    <span class="lv-val" asp-validation-for="CustomerName"></span>
+                </div>
+
+                <div class="lv-form-grid">
+                    <div class="lv-form-row">
+                        <label>Email</label>
+                        <input asp-for="Email" />
+                        <span class="lv-val" asp-validation-for="Email"></span>
+                    </div>
+                    <div class="lv-form-row">
+                        <label>Số điện thoại</label>
+                        <input asp-for="Phone" />
+                        <span class="lv-val" asp-validation-for="Phone"></span>
+                    </div>
+                </div>
+
+                <div class="lv-form-row">
+                    <label>Địa chỉ</label>
+                    <input asp-for="Address" />
+                    <span class="lv-val" asp-validation-for="Address"></span>
+                </div>
+
+                <div class="lv-form-row">
+                    <label>Tỉnh/Thành phố</label>
+                    <input asp-for="City" />
+                    <span class="lv-val" asp-validation-for="City"></span>
+                </div>
+
+                <div class="lv-form-row">
+                    <label>Quận/Huyện</label>
+                    <input asp-for="District" />
+                    <span class="lv-val" asp-validation-for="District"></span>
+                </div>
+
+                <div class="lv-form-row">
+                    <label>Ghi chú</label>
+                    <textarea asp-for="Note" rows="3"></textarea>
+                    <span class="lv-val" asp-validation-for="Note"></span>
+                </div>
+
+                <div class="lv-divider"></div>
+
+                <h3>Hình thức thanh toán</h3>
+                <div class="lv-pay-methods">
+                    <label class="lv-radio">
+                        <input type="radio" name="PaymentMethod" value="COD" checked="@(Model.PaymentMethod == "COD" ? "checked" : null)" />
+                        <span>COD – Thanh toán khi nhận hàng</span>
+                    </label>
+                    <label class="lv-radio">
+                        <input type="radio" name="PaymentMethod" value="BankTransfer" checked="@(Model.PaymentMethod == "BankTransfer" ? "checked" : null)" />
+                        <span>Chuyển khoản ngân hàng</span>
+                    </label>
+                    <label class="lv-radio">
+                        <input type="radio" name="PaymentMethod" value="MoMo" checked="@(Model.PaymentMethod == "MoMo" ? "checked" : null)" />
+                        <span>MoMo (mô phỏng)</span>
+                    </label>
+                    <label class="lv-radio">
+                        <input type="radio" name="PaymentMethod" value="VNPay" checked="@(Model.PaymentMethod == "VNPay" ? "checked" : null)" />
+                        <span>VNPay (mô phỏng)</span>
+                    </label>
+                    <label class="lv-radio">
+                        <input type="radio" name="PaymentMethod" value="Card" checked="@(Model.PaymentMethod == "Card" ? "checked" : null)" />
+                        <span>Thẻ (mô phỏng)</span>
+                    </label>
+                    <span class="lv-val" asp-validation-for="PaymentMethod"></span>
+                </div>
+
+                <button class="lv-btn lv-btn--block" type="submit" data-loading-text="Đang xử lý...">Xác nhận đặt hàng</button>
+                <a class="lv-btn lv-btn--ghost lv-btn--block" asp-controller="Cart" asp-action="Index">Quay lại giỏ hàng</a>
+            </form>
+        </div>
+
+        <div class="lv-checkout__summary">
+            <div class="lv-summary">
+                <h3>Đơn hàng</h3>
+
+                <div class="lv-mini-items">
+                    @foreach (var it in items)
+                    {
+                        <div class="lv-mini-item">
+                            <img src="@LVCloneExam.Services.ImagePath.Resolve(it.ImageFile)" alt="@it.Name" />
+                            <div class="lv-mini-item__meta">
+                                <div class="lv-mini-item__name">@it.Name</div>
+                                <div class="lv-mini-item__sub">@it.Quantity x @Price(it.UnitPrice)</div>
+                            </div>
+                            <div class="lv-mini-item__total">@Price(it.LineTotal)</div>
+                        </div>
+                    }
+                </div>
+
+                <div class="lv-coupon">
+                    <label>Mã giảm giá</label>
+                    <div class="lv-coupon__row">
+                        <input asp-for="CouponCode" placeholder="WELCOME10 / FREESHIP" autocomplete="off" />
+                        <button type="button" class="lv-btn lv-btn--sm lv-js-apply-coupon">Áp dụng</button>
+                    </div>
+                    <span class="lv-val" asp-validation-for="CouponCode"></span>
+                    @if (ViewBag.CouponMessage != null)
+                    {
+                        <div class="lv-coupon__msg" id="lvCouponMsg">@ViewBag.CouponMessage</div>
+                    }
+                    else
+                    {
+                        <div class="lv-coupon__msg" id="lvCouponMsg" style="display:none"></div>
+                    }
+                </div>
+
+                <div class="lv-summary__row">
+                    <span>Tạm tính</span>
+                    <strong id="lvSubtotal">@Price(subtotal)</strong>
+                </div>
+                <div class="lv-summary__row" id="lvDiscountRow" style="@(discount > 0 ? "" : "display:none")">
+                    <span>Giảm giá</span>
+                    <strong id="lvDiscount">-@Price(discount)</strong>
+                </div>
+                <div class="lv-summary__row">
+                    <span>Phí vận chuyển</span>
+                    <strong id="lvShipping">@Price(shipping)</strong>
+                </div>
+                <div class="lv-summary__row lv-summary__row--total">
+                    <span>Tổng cộng</span>
+                    <strong id="lvTotal">@Price(total)</strong>
+                </div>
+
+                <p class="lv-note">* Thanh toán online được mô phỏng cho bài thi.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

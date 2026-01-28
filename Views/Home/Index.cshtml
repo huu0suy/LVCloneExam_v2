@@ -1,0 +1,224 @@
+@model LVCloneExam.ViewModels.HomeViewModel
+@using System.Globalization
+@inject LVCloneExam.Services.IWishlistService Wishlist
+
+@{
+    ViewData["Title"] = "Trang chủ";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+}
+
+<section class="lv-hero" style="background-image:url('@Url.Content("~/assets/mock/lv-storefront.png")')">
+    <div class="lv-hero__overlay"></div>
+    <div class="lv-hero__content">
+        <div class="lv-hero__eyebrow">BUỔI TRÌNH DIỄN THỜI TRANG</div>
+        <h1 class="lv-hero__title">Bộ sưu tập Thu-Đông 2026 dành cho Nam</h1>
+        <a class="lv-hero__link" href="javascript:void(0)">Xem buổi trình diễn</a>
+    </div>
+</section>
+
+<section class="lv-section">
+    <h2 class="lv-section__title">Khám phá các sáng tạo độc đáo<br />của Louis Vuitton</h2>
+
+    <div class="lv-grid lv-grid--4">
+        @foreach (var c in Model.WomenCategories)
+        {
+            <a class="lv-card" asp-controller="Catalog" asp-action="Category" asp-route-slug="@c.Slug">
+                <div class="lv-card__img">
+                    <img src="~/assets/lv/@c.ImageFile" alt="@c.Name" loading="lazy" />
+                </div>
+                <div class="lv-card__label">@c.Name</div>
+            </a>
+        }
+    </div>
+
+    <div class="lv-grid lv-grid--4 lv-mt-28">
+        @foreach (var c in Model.MenCategories)
+        {
+            <a class="lv-card" asp-controller="Catalog" asp-action="Category" asp-route-slug="@c.Slug">
+                <div class="lv-card__img">
+                    <img src="~/assets/lv/@c.ImageFile" alt="@c.Name" loading="lazy" />
+                </div>
+                <div class="lv-card__label">@c.Name</div>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="lv-section lv-section--soft">
+    <div class="lv-section__kicker">QUÀ TẶNG</div>
+    <h2 class="lv-section__title">Quà tặng cho ngày Lễ tình nhân</h2>
+
+    <div class="lv-product-grid">
+        @foreach (var p in Model.GiftingProducts)
+        {
+            <div class="lv-product-card">
+                <form class="lv-like" asp-controller="Wishlist" asp-action="Toggle" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.Id" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button class="lv-like__btn" type="submit" title="Thích">
+                        @(Wishlist.IsLiked(p.Id) ? "♥" : "♡")
+                    </button>
+                </form>
+
+                <a class="lv-product-card__img" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">
+                    <img src="@LVCloneExam.Services.ImagePath.Resolve(p.PrimaryImage)" alt="@p.Name" loading="lazy" />
+                </a>
+
+                <div class="lv-product-card__meta">
+                    <a class="lv-product-card__name" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">@p.Name</a>
+                    <div class="lv-product-card__price">@Price(p.Price)</div>
+
+                    <form class="lv-add" asp-controller="Cart" asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@p.Id" />
+                        <input type="hidden" name="qty" value="1" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <button class="lv-btn lv-btn--sm" type="submit">Thêm vào giỏ</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="lv-center lv-mt-24">
+        <a class="lv-pill" href="javascript:void(0)">Dành cho Nữ</a>
+        <a class="lv-pill" href="javascript:void(0)">Dành cho Nam</a>
+    </div>
+</section>
+
+<section class="lv-banner">
+    <img src="~/assets/lv/@Model.BannerMonogram130Image" alt="Monogram 130" loading="lazy" />
+</section>
+
+<section class="lv-section">
+    <div class="lv-section__kicker">DÀNH CHO NỮ</div>
+    <h2 class="lv-section__title">Bộ sưu tập kỷ niệm 130 năm ra mắt Monogram</h2>
+
+    <div class="lv-product-grid">
+        @foreach (var p in Model.MonogramProducts)
+        {
+            <div class="lv-product-card">
+                <form class="lv-like" asp-controller="Wishlist" asp-action="Toggle" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.Id" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button class="lv-like__btn" type="submit" title="Thích">
+                        @(Wishlist.IsLiked(p.Id) ? "♥" : "♡")
+                    </button>
+                </form>
+
+                <a class="lv-product-card__img" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">
+                    <img src="@LVCloneExam.Services.ImagePath.Resolve(p.PrimaryImage)" alt="@p.Name" loading="lazy" />
+                </a>
+
+                <div class="lv-product-card__meta">
+                    <a class="lv-product-card__name" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">@p.Name</a>
+                    <div class="lv-product-card__price">@Price(p.Price)</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="lv-center lv-mt-28">
+        <a class="lv-pill" href="javascript:void(0)">Khám phá bộ sưu tập</a>
+        <a class="lv-pill" href="javascript:void(0)">Khám phá câu chuyện về họa tiết Monogram</a>
+    </div>
+</section>
+
+<section class="lv-section">
+    <div class="lv-section__kicker">DÀNH CHO NỮ</div>
+    <h2 class="lv-section__title">Bộ sưu tập giày LV Sneakerina</h2>
+
+    <div class="lv-product-grid">
+        @foreach (var p in Model.SneakerinaProducts)
+        {
+            <div class="lv-product-card">
+                <form class="lv-like" asp-controller="Wishlist" asp-action="Toggle" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.Id" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button class="lv-like__btn" type="submit" title="Thích">
+                        @(Wishlist.IsLiked(p.Id) ? "♥" : "♡")
+                    </button>
+                </form>
+
+                <a class="lv-product-card__img" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">
+                    <img src="@LVCloneExam.Services.ImagePath.Resolve(p.PrimaryImage)" alt="@p.Name" loading="lazy" />
+                </a>
+
+                <div class="lv-product-card__meta">
+                    <a class="lv-product-card__name" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">@p.Name</a>
+                    <div class="lv-product-card__price">@Price(p.Price)</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="lv-center lv-mt-28">
+        <a class="lv-pill" asp-controller="Catalog" asp-action="Category" asp-route-slug="giay-nu">Khám phá thêm</a>
+    </div>
+</section>
+
+<section class="lv-section">
+    <div class="lv-section__kicker">DÀNH CHO NAM</div>
+    <h2 class="lv-section__title">Bộ sưu tập Monogram Donuts</h2>
+
+    <div class="lv-product-grid">
+        @foreach (var p in Model.DonutsProducts)
+        {
+            <div class="lv-product-card">
+                <form class="lv-like" asp-controller="Wishlist" asp-action="Toggle" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.Id" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button class="lv-like__btn" type="submit" title="Thích">
+                        @(Wishlist.IsLiked(p.Id) ? "♥" : "♡")
+                    </button>
+                </form>
+
+                <a class="lv-product-card__img" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">
+                    <img src="@LVCloneExam.Services.ImagePath.Resolve(p.PrimaryImage)" alt="@p.Name" loading="lazy" />
+                </a>
+
+                <div class="lv-product-card__meta">
+                    <a class="lv-product-card__name" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">@p.Name</a>
+                    <div class="lv-product-card__price">@Price(p.Price)</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="lv-center lv-mt-28">
+        <a class="lv-pill" asp-controller="Catalog" asp-action="Category" asp-route-slug="vi-va-phu-kien-bang-da-cho-nam">Khám phá thêm</a>
+    </div>
+</section>
+
+<section class="lv-section">
+    <h2 class="lv-section__title">Dịch vụ của Louis Vuitton</h2>
+    <p class="lv-section__desc">Louis Vuitton cung cấp các dịch vụ được tùy chỉnh bao gồm Trung tâm Tư vấn Khách hàng, gói quà đặc trưng và các dịch vụ cá nhân hóa độc quyền.</p>
+
+    <div class="lv-grid lv-grid--3">
+        <a class="lv-card" href="javascript:void(0)">
+            <div class="lv-card__img lv-card__img--wide">
+                <img src="~/assets/lv/LV_ContactUs_WW_HP_Services_Push_20240425_DII.webp" alt="Dịch vụ" loading="lazy" />
+            </div>
+            <div class="lv-card__label lv-center">Dịch vụ</div>
+        </a>
+
+        <a class="lv-card" href="javascript:void(0)">
+            <div class="lv-card__img lv-card__img--wide">
+                <img src="~/assets/lv/LV_Gifting_WW_HP_Services_Push_20240425_DII.webp" alt="Nghệ thuật tặng quà" loading="lazy" />
+            </div>
+            <div class="lv-card__label lv-center">Nghệ thuật tặng quà</div>
+        </a>
+
+        <a class="lv-card" href="javascript:void(0)">
+            <div class="lv-card__img lv-card__img--wide">
+                <img src="~/assets/lv/LV_Personalization_WW_HP_Services_Push_1104_DII.webp" alt="Dịch vụ cá nhân hóa" loading="lazy" />
+            </div>
+            <div class="lv-card__label lv-center">Dịch vụ cá nhân hóa</div>
+        </a>
+    </div>
+</section>

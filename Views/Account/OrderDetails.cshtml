@@ -1,0 +1,125 @@
+@model LVCloneExam.Models.Order
+@using System.Globalization
+@using LVCloneExam.Models
+@{
+    ViewData["Title"] = $"Chi tiết đơn {Model.OrderNumber}";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+
+    string StatusText(string s) => s switch
+    {
+        OrderStatuses.Pending => "Chờ xác nhận",
+        OrderStatuses.Processing => "Đang xử lý",
+        OrderStatuses.Shipped => "Đang giao",
+        OrderStatuses.Completed => "Hoàn tất",
+        OrderStatuses.Cancelled => "Đã hủy",
+        _ => s
+    };
+
+    string StatusClass(string s) => s switch
+    {
+        OrderStatuses.Completed => "is-success",
+        OrderStatuses.Shipped => "is-info",
+        OrderStatuses.Processing => "is-warn",
+        OrderStatuses.Cancelled => "is-danger",
+        _ => "is-muted"
+    };
+
+    var tx = ViewBag.Transaction as LVCloneExam.Models.PaymentTransaction;
+}
+
+<div class="lv-container">
+    <div class="lv-breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span>›</span>
+        <a href="/account/orders">Đơn hàng của tôi</a>
+        <span>›</span>
+        <span>@Model.OrderNumber</span>
+    </div>
+
+    <div class="lv-page-head">
+        <h1 class="lv-page-title">Chi tiết đơn hàng</h1>
+        <div class="lv-page-sub">@Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+    </div>
+
+    <div class="lv-order-detail">
+        <div class="lv-order-detail__main">
+            <div class="lv-order-box">
+                <div class="lv-order-box__row">
+                    <span>Mã đơn</span>
+                    <strong>@Model.OrderNumber</strong>
+                </div>
+                <div class="lv-order-box__row">
+                    <span>Trạng thái</span>
+                    <span class="lv-status @StatusClass(Model.Status)">@StatusText(Model.Status)</span>
+                </div>
+                <div class="lv-order-box__row">
+                    <span>Thanh toán</span>
+                    <strong>@Model.PaymentStatus</strong>
+                    <span class="lv-note">(@Model.PaymentMethod)</span>
+                </div>
+                <div class="lv-order-box__row lv-order-box__row--total">
+                    <span>Tổng cộng</span>
+                    <strong>@Price(Model.Total)</strong>
+                </div>
+            </div>
+
+            <partial name="_OrderTimeline" model="Model" />
+
+            <h3 class="lv-mt-24">Sản phẩm</h3>
+            <div class="lv-mini-items">
+                @foreach (var it in Model.Items)
+                {
+                    <div class="lv-mini-item">
+                        <img src="@LVCloneExam.Services.ImagePath.Resolve(it.ImageFile)" alt="@it.ProductName" />
+                        <div class="lv-mini-item__meta">
+                            <div class="lv-mini-item__name">@it.ProductName</div>
+                            <div class="lv-mini-item__sub">@it.Quantity x @Price(it.UnitPrice)</div>
+                        </div>
+                        <div class="lv-mini-item__total">@Price(it.UnitPrice * it.Quantity)</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="lv-order-detail__side">
+            <div class="lv-summary">
+                <h3>Giao hàng</h3>
+
+                <div class="lv-order-info">
+                    <div><strong>@Model.CustomerName</strong></div>
+                    <div>@Model.Phone</div>
+                    <div>@Model.Email</div>
+                    <div class="lv-mt-12">@Model.Address</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.City))
+                    {
+                        <div>@Model.City</div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Note))
+                    {
+                        <div class="lv-mt-12">
+                            <div class="lv-note">Ghi chú</div>
+                            <div>@Model.Note</div>
+                        </div>
+                    }
+                </div>
+
+                @if (tx != null)
+                {
+                    <div class="lv-divider"></div>
+                    <h3>Giao dịch</h3>
+                    <div class="lv-order-info">
+                        <div><span class="lv-note">Mã giao dịch:</span> <strong>@tx.Reference</strong></div>
+                        <div><span class="lv-note">Trạng thái:</span> <strong>@tx.Status</strong></div>
+                        <div><span class="lv-note">Số tiền:</span> <strong>@Price(tx.Amount)</strong></div>
+                    </div>
+                }
+
+                <div class="lv-divider"></div>
+                <a class="lv-btn lv-btn--block" href="/account/orders">Quay lại danh sách đơn</a>
+                <a class="lv-btn lv-btn--ghost lv-btn--block" asp-controller="Home" asp-action="Index">Tiếp tục mua sắm</a>
+            </div>
+        </div>
+    </div>
+</div>

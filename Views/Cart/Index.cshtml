@@ -1,0 +1,90 @@
+@model IReadOnlyList<LVCloneExam.Models.CartItem>
+@using System.Globalization
+@inject LVCloneExam.Services.ICartService Cart
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+    var stockById = ViewBag.StockById as Dictionary<int,int> ?? new Dictionary<int,int>();
+}
+
+<div class="lv-container">
+    <div class="lv-page-head">
+        <h1 class="lv-page-title">Giỏ hàng</h1>
+        <div class="lv-page-sub">@Model.Sum(i => i.Quantity) sản phẩm</div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="lv-empty">
+            <p>Giỏ hàng của bạn đang trống.</p>
+            <a class="lv-btn" asp-controller="Home" asp-action="Index">Tiếp tục mua sắm</a>
+        </div>
+    }
+    else
+    {
+        <div class="lv-cart">
+            <div class="lv-cart__items">
+                @foreach (var item in Model)
+                {
+                    var stock = stockById.TryGetValue(item.ProductId, out var s) ? s : 99;
+                    <div class="lv-cart-item">
+                        <a class="lv-cart-item__img" asp-controller="Catalog" asp-action="Product" asp-route-slug="@item.Slug">
+                            <img src="@LVCloneExam.Services.ImagePath.Resolve(item.ImageFile)" alt="@item.Name" />
+                        </a>
+
+                        <div class="lv-cart-item__info">
+                            <a class="lv-cart-item__name" asp-controller="Catalog" asp-action="Product" asp-route-slug="@item.Slug">@item.Name</a>
+                            <div class="lv-cart-item__price">@Price(item.UnitPrice)</div>
+                            @if (stockById.ContainsKey(item.ProductId))
+                            {
+                                <div class="lv-cart-item__stock">Tồn kho: <strong>@stock</strong></div>
+                            }
+
+                            <div class="lv-cart-item__actions">
+                                <form asp-controller="Cart" asp-action="Update" method="post" class="lv-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.ProductId" />
+                                    <input type="number" name="qty" value="@item.Quantity" min="1" max="@stock" class="lv-qty-input" />
+                                    <button class="lv-btn lv-btn--sm" type="submit">Cập nhật</button>
+                                </form>
+
+                                <form asp-controller="Cart" asp-action="Remove" method="post" class="lv-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.ProductId" />
+                                    <button class="lv-link-btn" type="submit">Xóa</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="lv-cart-item__total">@Price(item.LineTotal)</div>
+                    </div>
+                }
+            </div>
+
+            <div class="lv-cart__summary">
+                <div class="lv-summary">
+                    <div class="lv-summary__row">
+                        <span>Tạm tính</span>
+                        <strong>@Price(Cart.GetSubtotal())</strong>
+                    </div>
+                    <div class="lv-summary__row">
+                        <span>Phí vận chuyển</span>
+                        <strong>@Price(0)</strong>
+                    </div>
+                    <div class="lv-summary__row lv-summary__row--total">
+                        <span>Tổng cộng</span>
+                        <strong>@Price(Cart.GetSubtotal())</strong>
+                    </div>
+
+                    <a class="lv-btn lv-btn--block" asp-controller="Checkout" asp-action="Index">Tiến hành thanh toán</a>
+
+                    <form asp-controller="Cart" asp-action="Clear" method="post" class="lv-mt-12">
+                        @Html.AntiForgeryToken()
+                        <button class="lv-btn lv-btn--ghost lv-btn--block" type="submit">Xóa giỏ hàng</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,55 @@
+@model List<LVCloneExam.Models.Product>
+@using System.Globalization
+@inject LVCloneExam.Services.IWishlistService Wishlist
+@{
+    var category = (LVCloneExam.Models.Category)ViewBag.Category;
+    ViewData["Title"] = category.Name;
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+}
+
+<div class="lv-container">
+    <div class="lv-breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span>›</span>
+        <span>@category.Name</span>
+    </div>
+
+    <div class="lv-page-head">
+        <h1 class="lv-page-title">@category.Name</h1>
+        <div class="lv-page-sub">@Model.Count sản phẩm</div>
+    </div>
+
+    <div class="lv-product-grid">
+        @foreach (var p in Model)
+        {
+            <div class="lv-product-card">
+                <form class="lv-like" asp-controller="Wishlist" asp-action="Toggle" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@p.Id" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button class="lv-like__btn" type="submit" title="Thích">
+                        @(Wishlist.IsLiked(p.Id) ? "♥" : "♡")
+                    </button>
+                </form>
+
+                <a class="lv-product-card__img" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">
+                    <img src="@LVCloneExam.Services.ImagePath.Resolve(p.PrimaryImage)" alt="@p.Name" loading="lazy" />
+                </a>
+
+                <div class="lv-product-card__meta">
+                    <a class="lv-product-card__name" asp-controller="Catalog" asp-action="Product" asp-route-slug="@p.Slug">@p.Name</a>
+                    <div class="lv-product-card__price">@Price(p.Price)</div>
+
+                    <form class="lv-add" asp-controller="Cart" asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@p.Id" />
+                        <input type="hidden" name="qty" value="1" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <button class="lv-btn lv-btn--sm" type="submit">Thêm vào giỏ</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>

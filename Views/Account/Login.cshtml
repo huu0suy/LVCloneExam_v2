@@ -1,0 +1,62 @@
+@model LVCloneExam.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+    ViewData["BodyClass"] = "lv-auth-body";
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<section class="lv-auth-hero">
+    <div class="lv-auth-card">
+        <div class="lv-auth-card__visual" style="background-image:url('@Url.Content("~/assets/lv/U_BC_STILL_LIFE_25_VDAY_Jan26_DI3.jpg")')">
+            <div class="lv-auth-card__visual-content">
+                <a class="lv-auth-brand" asp-controller="Home" asp-action="Index">LOUIS VUITTON</a>
+
+                <div class="lv-auth-tagline">
+                    <h2>Nơi mỗi lựa chọn là một tuyên ngôn.</h2>
+                    <p>Đăng nhập để lưu danh sách yêu thích, theo dõi đơn hàng và thanh toán nhanh hơn.</p>
+                </div>
+
+                <div class="lv-auth-footnote">Demo học tập · Không liên quan thương hiệu thật</div>
+            </div>
+        </div>
+
+        <div class="lv-auth-card__form">
+            <h1 class="lv-auth-title">Đăng nhập</h1>
+            <p class="lv-auth-sub">Chào mừng trở lại.</p>
+            <p class="lv-note">Tài khoản demo Admin: <strong>admin@demo.com</strong> / <strong>Admin@123</strong></p>
+
+            <form method="post" asp-controller="Account" asp-action="Login">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                <div class="lv-form-row">
+                    <label>Email</label>
+                    <input asp-for="Email" placeholder="you@example.com" />
+                    <span class="lv-val" asp-validation-for="Email"></span>
+                </div>
+
+                <div class="lv-form-row">
+                    <label>Mật khẩu</label>
+                    <input asp-for="Password" placeholder="••••••••" />
+                    <span class="lv-val" asp-validation-for="Password"></span>
+                </div>
+
+                <label class="lv-check">
+                    <input asp-for="RememberMe" />
+                    <span>Ghi nhớ đăng nhập</span>
+                </label>
+
+                <div class="lv-val">@Html.ValidationSummary()</div>
+
+                <button class="lv-btn lv-btn--block" type="submit">Đăng nhập</button>
+                <div class="lv-auth-mini">
+                    Chưa có tài khoản? <a asp-controller="Account" asp-action="Register">Tạo tài khoản</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

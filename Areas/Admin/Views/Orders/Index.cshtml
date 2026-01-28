@@ -1,0 +1,143 @@
+@model LVCloneExam.ViewModels.Admin.AdminOrdersListViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Đơn hàng";
+    var vi = new CultureInfo("vi-VN");
+    string Price(decimal p) => string.Format(vi, "{0:n0} đ", p);
+    var totalPages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
+    if (totalPages < 1) totalPages = 1;
+
+    string BuildUrl(int page)
+    {
+        var qs = new Dictionary<string, string?>
+        {
+            ["status"] = Model.Status,
+            ["paymentStatus"] = Model.PaymentStatus,
+            ["email"] = Model.Email,
+            ["orderNumber"] = Model.OrderNumber,
+            ["from"] = Model.From?.ToString("yyyy-MM-dd"),
+            ["to"] = Model.To?.ToString("yyyy-MM-dd"),
+            ["pageSize"] = Model.PageSize.ToString(),
+            ["page"] = page.ToString()
+        };
+
+        var parts = qs.Where(kv => !string.IsNullOrWhiteSpace(kv.Value))
+            .Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value!)}");
+        return "?" + string.Join("&", parts);
+    }
+}
+
+<h1 class="admin-title">Đơn hàng</h1>
+
+<form class="admin-filters" method="get">
+    <div class="admin-filters__row">
+        <div class="admin-field">
+            <label>Trạng thái</label>
+            <select name="status">
+                <option value="">Tất cả</option>
+                @foreach (var s in new[] { LVCloneExam.Models.OrderStatuses.Pending, LVCloneExam.Models.OrderStatuses.Processing, LVCloneExam.Models.OrderStatuses.Shipped, LVCloneExam.Models.OrderStatuses.Completed, LVCloneExam.Models.OrderStatuses.Cancelled })
+                {
+                    <option value="@s" selected="@(Model.Status == s ? "selected" : null)">@s</option>
+                }
+            </select>
+        </div>
+        <div class="admin-field">
+            <label>Thanh toán</label>
+            <select name="paymentStatus">
+                <option value="">Tất cả</option>
+                @foreach (var ps in new[] { LVCloneExam.Models.PaymentStatuses.Unpaid, LVCloneExam.Models.PaymentStatuses.Paid, LVCloneExam.Models.PaymentStatuses.Pending, LVCloneExam.Models.PaymentStatuses.Failed })
+                {
+                    <option value="@ps" selected="@(Model.PaymentStatus == ps ? "selected" : null)">@ps</option>
+                }
+            </select>
+        </div>
+        <div class="admin-field">
+            <label>Email</label>
+            <input name="email" value="@Model.Email" placeholder="Tìm theo email" />
+        </div>
+        <div class="admin-field">
+            <label>Mã đơn</label>
+            <input name="orderNumber" value="@Model.OrderNumber" placeholder="LV202..." />
+        </div>
+    </div>
+    <div class="admin-filters__row">
+        <div class="admin-field">
+            <label>Từ ngày</label>
+            <input type="date" name="from" value="@(Model.From?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="admin-field">
+            <label>Đến ngày</label>
+            <input type="date" name="to" value="@(Model.To?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="admin-field">
+            <label>Page size</label>
+            <select name="pageSize">
+                @foreach (var size in new[] { 10, 20, 50 })
+                {
+                    <option value="@size" selected="@(Model.PageSize == size ? "selected" : null)">@size</option>
+                }
+            </select>
+        </div>
+        <div class="admin-field admin-field--actions">
+            <button class="admin-btn" type="submit">Lọc</button>
+            <a class="admin-link" href="/Admin/Orders">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="admin-note">Tổng: <strong>@Model.Total</strong> đơn</div>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Mã đơn</th>
+            <th>Ngày</th>
+            <th>Khách hàng</th>
+            <th>Subtotal</th>
+            <th>Giảm</th>
+            <th>Ship</th>
+            <th>Tổng</th>
+            <th>Trạng thái</th>
+            <th>Thanh toán</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var o in Model.Items)
+    {
+        <tr>
+            <td>@o.Id</td>
+            <td>
+                <div>@o.OrderNumber</div>
+                @if (!string.IsNullOrWhiteSpace(o.CouponCode))
+                {
+                    <div class="admin-badge">Coupon: @o.CouponCode</div>
+                }
+            </td>
+            <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+            <td>
+                <div>@o.CustomerName</div>
+                <div class="admin-note">@o.Email</div>
+            </td>
+            <td>@Price(o.Subtotal)</td>
+            <td>@(o.DiscountAmount > 0 ? ("-" + Price(o.DiscountAmount)) : "-")</td>
+            <td>@Price(o.ShippingFee)</td>
+            <td>@Price(o.Total)</td>
+            <td>@o.Status</td>
+            <td>@o.PaymentStatus (@o.PaymentMethod)</td>
+            <td class="admin-td-actions">
+                <a class="admin-link" asp-action="Details" asp-route-id="@o.Id">Chi tiết</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<div class="admin-pagination">
+    <a class="admin-link" href="@BuildUrl(1)">First</a>
+    <a class="admin-link" href="@BuildUrl(Math.Max(1, Model.Page - 1))">Prev</a>
+    <span class="admin-note">Trang <strong>@Model.Page</strong> / @totalPages</span>
+    <a class="admin-link" href="@BuildUrl(Math.Min(totalPages, Model.Page + 1))">Next</a>
+    <a class="admin-link" href="@BuildUrl(totalPages)">Last</a>
+</div>

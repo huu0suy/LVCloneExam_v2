@@ -1,0 +1,49 @@
+@model List<LVCloneExam.Models.Category>
+
+<h1 class="admin-title">Danh mục</h1>
+
+<div class="admin-actions">
+    <a class="admin-btn" asp-action="Create">+ Tạo danh mục</a>
+</div>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nhóm</th>
+            <th>Tên</th>
+            <th>Slug</th>
+            <th>Sort</th>
+            <th>Ảnh</th>
+            <th>Hiển thị</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var c in Model)
+    {
+        <tr>
+            <td>@c.Id</td>
+            <td>@c.Group</td>
+            <td>@c.Name</td>
+            <td>@c.Slug</td>
+            <td>@c.SortOrder</td>
+            <td>
+                @if (!string.IsNullOrWhiteSpace(c.ImageFile))
+                {
+                    <img src="~/assets/lv/@c.ImageFile" style="height:40px" />
+                }
+            </td>
+            <td>@(c.IsActive ? "Yes" : "No")</td>
+            <td class="admin-td-actions">
+                <a class="admin-link" asp-action="Edit" asp-route-id="@c.Id">Sửa</a>
+                <form asp-action="Delete" method="post" class="admin-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@c.Id" />
+                    <button class="admin-link danger" type="submit" onclick="return confirm('Ẩn danh mục này?');">Ẩn</button>
+                </form>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>

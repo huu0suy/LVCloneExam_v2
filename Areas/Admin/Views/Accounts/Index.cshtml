@@ -1,0 +1,121 @@
+@using LVCloneExam.Services
+@using System.Globalization
+@model LVCloneExam.ViewModels.Admin.AdminAccountsViewModel
+@{
+    ViewData["Title"] = "Tài khoản";
+    string Fmt(DateTime? dt) => dt == null ? "—" : dt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    string Fmt2(DateTime dt) => dt.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    string BadgeClass(string roles) => roles.Contains(Roles.Admin, StringComparison.OrdinalIgnoreCase) ? "admin" : "customer";
+}
+
+<h1 class="admin-title">Quản lý tài khoản</h1>
+<p class="admin-note">* Gồm cả <strong>tài khoản tạo thành công</strong> và <strong>lịch sử đăng ký thất bại</strong> (ghi log lý do lỗi). Không lưu mật khẩu.</p>
+
+<div class="admin-split">
+    <section class="admin-box">
+        <div class="admin-box__head">
+            <h2 class="admin-subtitle">Đăng ký thành công (@Model.SuccessfulUsers.Count)</h2>
+            <a class="admin-link" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Về tổng quan</a>
+        </div>
+
+        <table class="admin-table">
+            <thead>
+            <tr>
+                <th>Email</th>
+                <th>Họ tên</th>
+                <th>SĐT</th>
+                <th>Vai trò</th>
+                <th>Đơn</th>
+                <th>Thời gian</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var u in Model.SuccessfulUsers)
+            {
+                <tr>
+                    <td>
+                        <div><strong>@u.Email</strong></div>
+                        @if (u.IsSeedAdmin)
+                        {
+                            <div class="admin-note">admin demo</div>
+                        }
+                    </td>
+                    <td>@(string.IsNullOrWhiteSpace(u.FullName) ? "—" : u.FullName)</td>
+                    <td>@(string.IsNullOrWhiteSpace(u.Phone) ? "—" : u.Phone)</td>
+                    <td>
+                        <span class="admin-badge @BadgeClass(u.Roles)">@u.Roles</span>
+                    </td>
+                    <td>@u.OrderCount</td>
+                    <td>@Fmt(u.RegisteredAt)</td>
+                    <td class="admin-td-actions">
+                        <form asp-area="Admin" asp-controller="Accounts" asp-action="DeleteUser" method="post" class="admin-inline" onsubmit="return confirm('Xóa tài khoản này?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <button type="submit" class="admin-link danger" @(u.IsSeedAdmin ? "disabled" : null)>Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="admin-box">
+        <div class="admin-box__head">
+            <h2 class="admin-subtitle">Đăng ký thất bại (@Model.FailedRegistrations.Count)</h2>
+        </div>
+
+        @if (!Model.FailedRegistrations.Any())
+        {
+            <p class="admin-note">Chưa có lượt đăng ký thất bại.</p>
+        }
+        else
+        {
+            <table class="admin-table">
+                <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Email</th>
+                    <th>Họ tên / SĐT</th>
+                    <th>Lý do thất bại</th>
+                    <th>IP</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var a in Model.FailedRegistrations)
+                {
+                    var reasons = (a.FailureReasons ?? "Dữ liệu không hợp lệ.")
+                        .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                    <tr>
+                        <td>@Fmt2(a.CreatedAt)</td>
+                        <td><strong>@a.Email</strong></td>
+                        <td>
+                            <div>@(string.IsNullOrWhiteSpace(a.FullName) ? "—" : a.FullName)</div>
+                            <div class="admin-note">@(string.IsNullOrWhiteSpace(a.Phone) ? "—" : a.Phone)</div>
+                        </td>
+                        <td>
+                            <ul class="admin-reasons">
+                                @foreach (var r in reasons)
+                                {
+                                    <li>@r</li>
+                                }
+                            </ul>
+                        </td>
+                        <td class="admin-note">@(string.IsNullOrWhiteSpace(a.IpAddress) ? "—" : a.IpAddress)</td>
+                        <td class="admin-td-actions">
+                            <form asp-area="Admin" asp-controller="Accounts" asp-action="DeleteAttempt" method="post" class="admin-inline" onsubmit="return confirm('Xóa bản ghi đăng ký thất bại này?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <button type="submit" class="admin-link danger">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </section>
+</div>

@@ -1,0 +1,128 @@
+@model LVCloneExam.ViewModels.Admin.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    string Money(double v) => v.ToString("N0") + " đ";
+}
+
+<h1 class="admin-title">Tổng quan</h1>
+
+<div class="admin-cards">
+    <div class="admin-card">
+        <div class="admin-card__label">Sản phẩm</div>
+        <div class="admin-card__value">@Model.ProductCount</div>
+    </div>
+    <div class="admin-card">
+        <div class="admin-card__label">Đơn hàng</div>
+        <div class="admin-card__value">@Model.OrderCount</div>
+    </div>
+    <div class="admin-card">
+        <div class="admin-card__label">Đơn hôm nay</div>
+        <div class="admin-card__value">@Model.OrdersToday</div>
+    </div>
+    <div class="admin-card">
+        <div class="admin-card__label">Đơn chờ xử lý</div>
+        <div class="admin-card__value">@Model.PendingOrders</div>
+    </div>
+    <div class="admin-card">
+        <div class="admin-card__label">Doanh thu (Paid)</div>
+        <div class="admin-card__value">@Money(Model.RevenuePaid)</div>
+    </div>
+    <div class="admin-card">
+        <div class="admin-card__label">Doanh thu hôm nay</div>
+        <div class="admin-card__value">@Money(Model.RevenueToday)</div>
+    </div>
+    <div class="admin-card">
+        <div class="admin-card__label">Tài khoản</div>
+        <div class="admin-card__value">@Model.UserCount</div>
+    </div>
+    <div class="admin-card">
+        <div class="admin-card__label">Đăng ký thất bại</div>
+        <div class="admin-card__value">@Model.FailedRegs</div>
+    </div>
+</div>
+
+<div class="admin-grid">
+    <div class="admin-panel">
+        <h2 class="admin-subtitle">Phân bổ trạng thái</h2>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Trạng thái</th>
+                    <th>Số đơn</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model.StatusBuckets)
+            {
+                <tr>
+                    <td>@row.Status</td>
+                    <td>@row.Count</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="admin-panel">
+        <h2 class="admin-subtitle">Top 5 sản phẩm bán chạy (Paid)</h2>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Số lượng</th>
+                    <th>Doanh thu</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.TopProducts.Count == 0)
+            {
+                <tr><td colspan="3" class="admin-note">Chưa có dữ liệu.</td></tr>
+            }
+            else
+            {
+                foreach (var p in Model.TopProducts)
+                {
+                    <tr>
+                        <td><a class="admin-link" href="/Admin/Products/Edit/@p.ProductId">@p.ProductName</a></td>
+                        <td>@p.Quantity</td>
+                        <td>@Money(p.Revenue)</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="admin-panel" style="margin-top:14px">
+    <h2 class="admin-subtitle">Đơn gần đây</h2>
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Mã đơn</th>
+                <th>Khách</th>
+                <th>Trạng thái</th>
+                <th>Thanh toán</th>
+                <th>Tổng</th>
+                <th>Ngày</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var o in Model.RecentOrders)
+        {
+            <tr>
+                <td>@o.OrderNumber</td>
+                <td>@o.CustomerName</td>
+                <td>@o.Status</td>
+                <td>@o.PaymentStatus</td>
+                <td>@Money(o.Total)</td>
+                <td>@o.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                <td><a class="admin-link" href="/Admin/Orders/Details/@o.Id">Chi tiết</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<p class="admin-note">* Số liệu mô phỏng theo dữ liệu demo (tính theo UTC trong DB).</p>

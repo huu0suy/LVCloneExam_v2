@@ -1,0 +1,81 @@
+@model LVCloneExam.ViewModels.OrderTimelineViewModel
+@using LVCloneExam.Models
+
+@{
+    // Core e-commerce steps
+    var steps = new[] { OrderStatuses.Pending, OrderStatuses.Processing, OrderStatuses.Shipped, OrderStatuses.Completed };
+
+    string Label(string s) => s switch
+    {
+        OrderStatuses.Pending => "Đã tạo đơn",
+        OrderStatuses.Processing => "Đang xử lý",
+        OrderStatuses.Shipped => "Đang giao",
+        OrderStatuses.Completed => "Hoàn tất",
+        OrderStatuses.Cancelled => "Đã hủy",
+        _ => s
+    };
+
+    int CurrentIndex()
+    {
+        if (Model.CurrentStatus == OrderStatuses.Cancelled) return -1;
+        return Array.IndexOf(steps, Model.CurrentStatus);
+    }
+
+    var idx = CurrentIndex();
+    var events = (Model.Events ?? new List<OrderStatusHistory>()).OrderBy(e => e.CreatedAt).ToList();
+}
+
+<div class="lv-timeline">
+    <div class="lv-steps" aria-label="Tiến trình đơn hàng">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            var s = steps[i];
+            var state = "upcoming";
+            if (idx >= 0)
+            {
+                if (i < idx) state = "done";
+                else if (i == idx) state = "active";
+            }
+
+            <div class="lv-step lv-step--@state">
+                <div class="lv-step__dot" aria-hidden="true"></div>
+                <div class="lv-step__label">@Label(s)</div>
+            </div>
+        }
+
+        @if (Model.CurrentStatus == OrderStatuses.Cancelled)
+        {
+            <div class="lv-step lv-step--cancelled">
+                <div class="lv-step__dot" aria-hidden="true"></div>
+                <div class="lv-step__label">@Label(OrderStatuses.Cancelled)</div>
+            </div>
+        }
+    </div>
+
+    <div class="lv-timeline__events">
+        <div class="lv-timeline__title">Lịch sử trạng thái</div>
+
+        @if (!events.Any())
+        {
+            <div class="lv-note">Chưa có lịch sử cập nhật.</div>
+        }
+        else
+        {
+            <div class="lv-events">
+                @foreach (var e in events.OrderByDescending(x => x.CreatedAt))
+                {
+                    <div class="lv-event">
+                        <div class="lv-event__when">@e.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                        <div class="lv-event__what">
+                            <strong>@Label(e.Status)</strong>
+                            @if (!string.IsNullOrWhiteSpace(e.Note))
+                            {
+                                <div class="lv-event__note">@e.Note</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

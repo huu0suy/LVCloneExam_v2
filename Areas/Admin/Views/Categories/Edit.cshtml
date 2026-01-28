@@ -1,0 +1,53 @@
+@model LVCloneExam.Models.Category
+@{
+    bool isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Sửa danh mục" : "Tạo danh mục";
+}
+
+<h1 class="admin-title">@ViewData["Title"]</h1>
+
+<form method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="admin-form-row">
+        <label>Tên</label>
+        <input asp-for="Name" />
+        <span class="admin-val" asp-validation-for="Name"></span>
+    </div>
+
+    <div class="admin-form-row">
+        <label>Slug (tự tạo nếu bỏ trống)</label>
+        <input asp-for="Slug" />
+        <span class="admin-val" asp-validation-for="Slug"></span>
+    </div>
+
+    <div class="admin-form-grid">
+        <div class="admin-form-row">
+            <label>Nhóm (Women/Men)</label>
+            <input asp-for="Group" />
+        </div>
+        <div class="admin-form-row">
+            <label>SortOrder</label>
+            <input asp-for="SortOrder" type="number" />
+        </div>
+    </div>
+
+    <div class="admin-form-row">
+        <label>ImageFile (trong /wwwroot/assets/lv)</label>
+        <input asp-for="ImageFile" />
+        <div class="admin-note">Ví dụ: Women_Handbags_VD26_WW_HP_Category_DII.jpg</div>
+    </div>
+
+    <label class="admin-check">
+        <input asp-for="IsActive" /> <span>Hiển thị</span>
+    </label>
+
+    <div class="admin-actions">
+        <button class="admin-btn" type="submit">Lưu</button>
+        <a class="admin-btn ghost" asp-action="Index">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
